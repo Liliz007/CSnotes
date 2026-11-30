@@ -50,26 +50,38 @@ Serial vs. Serializable
 * 其实任何代码都可以大致这样划分（从同步的角度）
 * Entry/Exit部分：分别代表进入/退出前要做的动作
 
+两种关系：
+- 互斥：不允许同时访问
+- 同步：要以一定顺序执行
+
 ## 2.2 对临界区的Solution
 
 1. **Multual Exclusion（互斥）：** 当一个进程P在其临界区中运行时，其他进程不允许进入它们的临界区
 2. **Progress（空闲让进）：** 当临界区空闲时，“选择一个等待临界区的进程P放进来”这一动作不能无限推迟
 3. **Bounded Waiting（有限等待）：** 在一个进程提出进入其临界区的请求之后到准入之前，其他进程被允许进入其临界区的次数必有限。
    * 即，不许无限插队
+4. （王道）Blocked Waiting（让权等待）：和忙等待相对。当一进程进不去临界区时，其应该让出CPU
 
-### 三个反例
+# 3. Synchronization Software
+
+### 三个反例算法
 
 三个算法的特性对比：
 {{< collapse summary="临界区算法反例" >}}
 {{< tabs >}}
-{{< tab "算法一" >}}
+{{< tab "算法一：单标志法" >}}
+设置一个共用变量turn，`turn=i`表示允许Pi进临界区
 ![](image/2026-11-17-16-55-27.png)
 * Mutual Exlcusion：turn初值为0，下面两个进程分别为P0和P1.显然，它俩不可能同时进临界区
-* Progress：不满足。第一次Pj在remainder中block住，turn=i，此时是可以进的；但退出之后turn=j，第二次就进不去了
+* Progress：不满足。若P0把turn置1后，P1一直不访问临界区，turn就一直为1，P0无法再次访问
+  * 也就是说，它俩必须交替访问，不能一个人自己连续访问
+
 {{< /tab >}}
-{{< tab "算法二" >}}
+{{< tab "算法二：双标志后检查法" >}}
+设置一个共用数组flag[2]，flag[i]=1表示Pi想进入临界区。每次进入前先设置自己的flag并检查对方是否想进入，若想，则等待（谦让之）
 ![](image/2026-11-17-17-07-54.png)
-Progress：不满足，解释如下：假设 Pi 和 Pj 几乎同时想进入临界区。
+- 解决了算法一的问题，不用交替访问
+- Progress：不满足，解释如下：假设 Pi 和 Pj 几乎同时想进入临界区。
 
 按照下面的顺序执行：
 执行顺序|	Pi	|Pj
@@ -82,9 +94,10 @@ Progress：不满足，解释如下：假设 Pi 和 Pj 几乎同时想进入临�
 
 双方都在等对方的flag变为false，双双卡死。
 {{< /tab >}}
-{{< tab "算法三" >}}
+{{< tab "算法三：双标志先检查法" >}}
+与算法二的区别就是改成先检查对方的flag再设置自己的flag。
 ![](image/2026-11-17-17-09-08.png)
-Mutual不满足。若两个while(flag[x])近乎同时执行，此时两个都可以进临界区：
+Mutual不满足。若两个`while(flag[x])`近乎同时执行，此时两个都可以进临界区：
 执行顺序|	Pi	|Pj
 :-:|-|-
 1	|while
@@ -93,13 +106,17 @@ Mutual不满足。若两个while(flag[x])近乎同时执行，此时两个都可
 4	|	|flag[j]=TRUE
 5	|进入临界区	|
 6   |   |进入临界区
+
 {{< /tab >}}
 {{< /tabs >}}
 {{< /collapse >}}
 
-# 3. Peterson's Solution(2 Processes)
+### Peterson算法
 
-假设LOAD/STORE都是atomic的（也就是说，下面的赋值不会有竞态）；turn表示当前是放谁进临界区；flag[i]=True表示i准备好进入临界区
+- 假设LOAD/STORE都是atomic的（也就是说，下面的赋值不会有竞态）；
+- 结合上面算法一和算法二的思想，分别解决互斥和progress问题
+  - turn表示当前是放谁进临界区，用来保证互斥
+  - flag[i]=True表示i准备好进入临界区，用来保证Progress
 
 Pi和Pj的代码：（两者是完全对称的）
 {{< collapse summary="Peterson互斥协议" >}}
@@ -122,7 +139,7 @@ Pi和Pj的代码：（两者是完全对称的）
 
 * 有限等待：满足。因为先进临界区的那个退出之后把自己的flag置0，就防止自己再次进入，排队的那个进程就可以进临界区了。其实在这个双进程的例子中，最多等一轮就行了。
 
-## 存在的问题
+#### 存在的问题
 
 处理器/编译器可能会把互不依赖的读写指令位置调换。见下图
 
@@ -136,72 +153,63 @@ Pi和Pj的代码：（两者是完全对称的）
 
 >通过硬件保证互斥性
 
-Uniprocessors（单处理器）：关中断
-* 防止当前程序在临界区中被抢占
+## 4.1 关中断法
+
+* 防止当前程序在临界区中被抢占，让它顺利执行完临界区。
+  * 因为CPU只在中断时引起进程切换
 * 缺点：
-  * 对于多处理器来说，一个CPU关中断阻止不了其他CPU访问临界区（？？那都关怎么就阻止了？？本来也是不同的进程不是吗）
-  * corrupt是啥意思？
+  * 对于多处理器来说，一个CPU关中断阻止不了其他CPU访问临界区、使用到同一份临界资源
+  * corrupt：摧毁，崩溃
+
+## 4.2 原子指令法
 
 现代处理器：Specific Atomic hardware inst（特殊原子硬件指令）
 * 有两类：
   * Test and Set：检查并set new value一个内存字
   * Swap：原子地交换两个内存字的内容
 
-## 4.1 原子指令
-
-### TestAndSet
+### TestAndSet(TS)
 
 {{< collapse summary="TestAndSet原子操作" >}}
 
 ```c
-boolean TestAndSet (boolean *target)  //target init as false
+boolean TestAndSet (boolean *lock)  //lock init as false
  {
- boolean rv = *target;
- *target = TRUE;
- return rv:
+ boolean old = *lock;
+ *lock = TRUE;
+ return old:  //存放lock旧值
  }
 ```
 
 {{< /collapse >}}
 
-把target置成1，但返回值有不同情况。在并发情况下，返回false的那个是第一个读写成功的进程。
+- lock表示当前资源的状况：
+  - false，空闲，可以加锁后访问
+  - true，占用，等待
 
 那么，可以把这个想法用来做共享锁：
 
 {{< collapse summary="TestAndSet自旋锁" >}}
 
 ```c
-while (true) {
  while ( TestAndSet (&lock ))
     ; // do nothing
  
  // critical section
-
-lock = FALSE;
+lock = FALSE; //解锁
  // remainder section 
-}
 ```
 
 {{< /collapse >}}
 
-一直循环，直到读到lock=FALSE，才能进入临界区。这种做法的表现如何？
-* 不满足有限等待：可能饥饿。这里并没有措施防止TestAndSet被插队
+- 优点：lock是共享变量，适用于多处理器系统
+* 缺点：
+  * 不满足有限等待：可能饥饿。这里并没有措施防止TestAndSet被插队
+  * 不满足让权等待：也即，是忙等待的，一直占用CPU循环执行`while(TestAndSet(&lock))`
 
 ### Swap
 
-{{< collapse summary="Swap原子操作" >}}
-
-```c
-void Swap (boolean *a, boolean *b) 
-{
-  boolean temp = *a; 
-  *a = *b; 
-  *b = temp: }
-```
-
-{{< /collapse >}}
-
-同样，用来做共享锁：
+逻辑上跟TS一样，先把lock置1，再检查其旧值。同样，用来做共享锁：
 
 {{< collapse summary="Swap锁" >}}
 
@@ -209,17 +217,17 @@ void Swap (boolean *a, boolean *b)
 while (true) {
   key = TRUE;
   while ( key == TRUE)  //若换到了锁的FALSE值，就表示它上锁成功了
-  Swap (&lock, &key );
+    Swap (&lock, &key );
  
       // critical section
-  lock = FALSE;
+  lock = FALSE; //解锁
       // remainder section 
  }
 ```
 
 {{< /collapse >}}
 
-同样，也是没法防止饥饿。
+同样，也是没法防止饥饿，并且不满足让权等待
 
 ### compare_and_swap
 
@@ -277,30 +285,37 @@ while (true) {
 
 {{< /collapse >}}
 
-## 4.2 Mutex Locks，互斥锁
+# 5. Mutex Locks，互斥锁
 
 OS提供的更方便的接口：加锁/解锁
 * 进入临界区之前获取锁（若获取失败就卡住，不断循环等待锁释放
 * 离开后释放锁
+* 每个互斥锁有一个`available`变量，标识其是否可用
 
-上锁/解锁的acquire和release都是原子的。
+上锁/解锁的`acquire()`和`release()`都是原子的。其过程大致如下
+```c
+aquire(){
+  while(!available) //busywaiting
+    ;
+  available = false;  //上锁
+}
+release(){
+  available = true;
+}
+```
 
-由于循环等待的特性，这种锁又叫Spinlock.（之前的Swap）
+由于循环等待的特性，这种锁又叫Spinlock（自旋锁）
+- 缺点：对单处理器而言浪费了CPU时间。
+  - 对多处理器而言，一个线程在一个CPU自旋不影响其他人，还可以接受
+- 好处：不用上下文切换。若上锁时间很短（等待时间很短），那么自旋开销比Block和Awake小多了
 
-自旋锁 vs. 普通阻塞锁
-- Spinlock：获取不到锁，就一直占用 CPU 循环等待。
-  - 好处：若上锁时间很短，那么自旋开销比Block和Awake小多了
-- Blocking Mutex：获取不到锁，就让当前进程阻塞，让 CPU 去执行其他进程；等锁可用时再唤醒它。
-  - 要进行上下文切换，有一定开销。
-
-代码示意：但是acquire要用之前的原子指令来实现。试一试？？（其实就弄一下available就行了吧）
-{{< collapse summary="互斥锁接口" >}}
+代码示意：但是acquire要用之前的原子指令来实现。（其实就弄一下available就行了）
+{{< collapse summary="互斥锁原子版" >}}
 
 ```c
 acquire() {
-while (!available)
- ; /* busy wait */
-available = false;
+while (TestAndSet(&available));
+
 }
 release() {
 available = true;
@@ -309,18 +324,20 @@ available = true;
 
 {{< /collapse >}}
 
-# 5. Semaphores，信号量
+# 6. Semaphores，信号量
 
 >一种更通用的同步工具
 
-## 5.1 概述&建模
+## 6.1 概述&建模
 
-Semaphore：使用整数，可以表示可用资源的数量，更灵活
+Semaphore，信号量：使用整数，可以表示可用资源的数量，更灵活
 * 对于可能有竞态的进程，它们要共享信号量。
 
-对信号量的两个原子操作wait()和signal()，建模如下：（这种是Counting Semaphore）
+对信号量的两个原子操作wait()（P操作）和signal()（V操作）
 
-{{< collapse summary="忙等待信号量" >}}
+### 整型信号量
+
+{{< collapse summary="整型信号量" >}}
 
 ```c
 wait(S) {
@@ -336,7 +353,7 @@ signal(S) {
 
 {{< /collapse >}}
 
-下面，把S的值限制为0和1，就是Binary semaphore（也就是mutex lock）。见下例：
+下面，把S的值限制为0和1，就是Binary semaphore（也就相当于mutex lock）。见下例：
 
 {{< collapse summary="二元信号量" >}}
 
@@ -349,7 +366,52 @@ signal(S);
 
 {{< /collapse >}}
 
+整型信号量是需要忙等的信号量。wait中若信号量值<=0就一直循环等待。
+
+### 记录型信号量
+
+- 解决了让权等待问题。
+- 信号量除了要记录资源数量以外，还要记录block的进程
+
+{{< collapse summary="信号量阻塞实现" >}}
+
+![](image/2026-11-19-15-41-35.png)
+- 信号量定义如下：
+```c
+typedef struct{
+  int value;
+  struct process *L;
+}semaphore;
+
+- 相应的，带有block和awake的wait和signal实现如下
+```c
+wait (S){ 
+  value--;  //大家都是先--，所以value能到负数
+  if (value < 0) { 
+  // add this process to waiting queue 
+  block(); 
+    } }
+
+Signal (S){ 
+  value++; 
+  if (value <= 0) //必然有进程在等
+  { 
+    // remove a process P from the waiting queue 
+    wakeup(P); 
+    } }
+
+```
+{{< /collapse >}}
+
+## 6.2 应用
+
+### 同步
+
 >同步：一系列事情按一个规定的时序发生。
+
+PV操作实现同步：
+- 某个行为会提供某资源，就在此行为后V这个资源
+- 某个行为要用到这种资源，就在用之前P它
 
 {{< collapse summary="信号量同步顺序" >}}
 {{< tabs >}}
@@ -368,80 +430,88 @@ signal(S);
 {{< /tabs >}}
 {{< /collapse >}}
 
-## 5.2 实现
+要点：
+- **注意：信号量本身也是临界资源。** 因此，wait和signal内部也要包装成临界区（防止同时访问）。
+  - 单核可关中断，多核可用acquire和release。
+- 使用Sleep Lock时，acquire和release的时间可以非常短，因为不耗费真正的等待时间。
+- 通常用于context switch开销远小于等待时间的场景。
+  - 总之，Sleep Lock和Spin Lock的优劣刚好相反。
 
-* 如何保证没有多个进程同时对同一个信号量 wait 或 signal？
-  * 把 wait 和 signal 本身作为临界区。前后加上Entry和Exit，可以用前面讲的那些方法（如Mutex Lock）。
-  * 但忙等待很浪费CPU时间。如何设计没有忙等待的实现？（非忙的等待）
-
-{{< collapse summary="信号量阻塞实现" >}}
-![](image/2026-11-19-15-41-35.png)
-{{< /collapse >}}
-
-Implementation of wait:
-{{< collapse summary="阻塞式wait" >}}
+{{< collapse summary="结合Sleep Lock实现让权等待和Spinlock短期并发访问信号量的实现：" >}}
 
 ```c
-wait (S){ 
-  value--;  //大家都是先--，所以value能到负数
-  if (value < 0) { 
-  // add this process to waiting queue 
-  block(); 
-    } }
+wait(S){
+  aquire(&S->lock);
+
+  S->value--;
+  if(S->value<0)
+  {
+    add this process to S.L
+
+    release(&S->lock);
+    block();
+  }
+  else{
+    release(&S->lock);  //访问信号量完毕
+  }
+}
+
+signal(S)
+{
+  aquire(&S->lock);
+  
+  S->value++;
+  if(S->value<=0)
+  {
+    remove a P from S.L
+
+    release(&S->lock);  //先释放，免得wakeup立马触发调度，并且还访问同一把锁然后卡死
+    wakeup(P);
+  }
+  else{
+    release(&S->lock);
+  }
+}
 ```
 
+只是一个示例，下面的PPT会把lock作为参数传给sleep（也就是这里的block），感觉也可以
 {{< /collapse >}}
-
-Implementation of signal:
-{{< collapse summary="唤醒式signal" >}}
-
-```c
-Signal (S){ 
-  value++; 
-  if (value <= 0) //必然有进程在等
-  { 
-    // remove a process P from the waiting queue 
-    wakeup(P); 
-    } }
-```
-
-{{< /collapse >}}
-
-同样的，wait和signal也要包装成临界区（防止同时访问信号量）。单核可关中断，多核可用acquire和release。但是acquire和release现在的时间可以非常短，因为不耗费真正的等待时间，而是放入waiting queue就完事了。这样的忙等待代价是可以接受的。
-
-这种阻塞锁是Sleep Lock。
-* 通常用于context switch开销远小于等待时间的场景。
-
-总之，Sleep Lock和Spin Lock的优劣刚好相反。
 
 ### 补充
 
+{{< collapse summary="PPT1" >}}
 ![](image/2026-11-24-17-34-11.png)
 
 ![](image/2026-11-24-17-34-30.png)
 - 若没有在Sleep，wakeup就不会生效。也就是说，wakeup不能发生在sleep之前
+{{< /collapse >}}
 
+{{< collapse summary="PPT2" >}}
 ![](image/2026-11-24-17-36-02.png)
 - 会造成deadlock
   - 因为sleep的时候上了锁，而wakeup又要申请锁，它就要一直等待前者释放锁
   - 而sleep又要等count++
+{{< /collapse >}}
 
+{{< collapse summary="PPT3" >}}
 ![](image/2026-11-24-17-38-10.png)
 - 把锁作为参数传给sleep，让它先解锁再入睡
+- 这里先wakeup再release是怎么个事儿？？
+{{< /collapse >}}
 
-## 5.3 Deadlock and Starvation
+## 6.3 Deadlock and Starvation
 
 ![](image/2026-11-24-17-41-25.png)
 
-# 6. Classic Problems of Synchronization
+# 7. Classic Problems of Synchronization
 
-## 6.1 Bounded-Buffer Problem
+## 7.1 Bounded-Buffer Problem
 
 生产者-消费者共享Buffer管理问题
 
 ![](image/2026-11-24-17-45-03.png)
 
-生产者：
+{{< collapse summary="生产者" >}}
 ```c
 while (true) { 
     // produce an item 
@@ -452,8 +522,9 @@ while (true) {
   signal (full); 
   }
 ```
+{{< /collapse >}}
 
-消费者：
+{{< collapse summary="消费者" >}}
 ```c
 while (true) { 
   wait (full); 
@@ -465,13 +536,13 @@ while (true) {
   }
 
 ```
-
+{{< /collapse >}}
 >这里mutex信号量是用来保证同一时刻只有一人能访问buffer
 
 练习：
 ![](image/2026-11-24-17-47-40.png)
 
-## 6.2 Readers and Writers Problem
+## 7.2 Readers and Writers Problem
 
 - readers：只读。可以多读者并发
 - writers：只有一人能写
@@ -513,7 +584,7 @@ while (true)
 }
 ```
 
-## 6.3 Dining-Philosophers Problem，哲学家吃饭问题
+## 7.3 Dining-Philosophers Problem，哲学家吃饭问题
 
 ![](image/2026-11-26-15-06-19.png)
 
@@ -543,15 +614,49 @@ While (true)
   - Solution2：或者要求只有x个人能同时拿筷子。（增设一个count信号量）
   - Solution3：再或者，对奇偶编号的人做不同的拿筷顺序规定
 
-# 7. Synchronization eg
-
 # 8. 例题
 
 ## 8.1 quiz
 
+![](image/2026-11-29-10-59-29.png)
 ![](image/2026-11-24-16-43-09.png)
-- 故意用左边的头和尾覆盖
+- 故意用彼此的头尾互相覆盖
+- 注意这里，load是每一轮for都要执行的。执行顺序应如下
 
-待补充两题？？
-- 注意看清楚进程号啊。。😓
+P1|P2|说明
+-|-|-
+`ld r,total`|-
+-|`ld r1,total`|
+`inc r`|-|
+`sd r,total`|-|
+`ld r,total`|-|
+`inc r`||
+`sd r,total`||这里把`ld`,`inc`,`sd`重复48次。则总共inc了49次
+-|`inc r1`|
+-|`sd r1,total`|这里total又变为1.直接覆盖了P1那49次inc
+`ld r,total`|-|P1读到total为1
+-|（49次递增）|至此，P2已经做完了
+`inc r`|
+`sd r,total`||`total=2`
+
+![](image/2026-11-29-10-50-36.png)
+- proposed，假设的；insufficient，不够的
+- 如果只有读和写是原子的，则可能在原子读`while(!available)`之后，原子写`available=false`之间上下文切换，导致两个都可以通过while的test
+
+![](image/2026-11-29-10-55-56.png)
+- 四个进程各做一个`wait()`，value=-2，有两个进程在等
+- P0释放了一个，value=-1，还有一个进程在等
 - Semaphore的值为负时，其绝对值代表有多少个进程在waiting queue中
+- review：`wait()`的逻辑
+
+```c
+wait(S) {
+    S->value--;              // 1. 先把信号量的值减 1
+    if (S->value < 0) {      // 2. 如果减完后小于 0
+        add this process to S->list; // 把当前进程加入等待队列
+        block();             // 阻塞当前进程
+    }
+}
+```
+
+>做题注意看清楚进程号啊。。😓

@@ -13,7 +13,7 @@ Base and Limit reg:
 
 ## 1.1 Address Given in Different Ways:
 
-* Symbolic Addr,符号地址：在源代码中的函数名字、变量等，程序员可读到？？
+* Symbolic Addr,符号地址：在源代码中的函数名字、变量等，用来给程序员看
 * Relocatable Addr,可重定位地址：一个模块名字＋一个offset 组成。此模块可移动，确定了模块的地址，由各变量的offset可算出具体地址
 * Absolute Addr,绝对地址：在mem中的数字编号地址。linker或loader把relocatable addr绑定到absolute addr
 
@@ -187,7 +187,7 @@ Page table放在main memory中。维护两个重要reg：
 
 TLB项：{Page Number(key), Frame Number(value)}
 
-可以实现parallel key search？？
+可以实现parallel key search：（用多分支电路）同时判断p和所有entries的tag匹不匹配。见下图
 
 {{<collapse summary = "带TLB的查询示意">}}
 ![](image/2026-11-03-16-41-09.png)
