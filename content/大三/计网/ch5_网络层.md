@@ -119,7 +119,6 @@ CIDR,Classless Inter-Domain Routing：无分类域间路由，即在IPv4地址�
 * 其中，地址数量包含网络/广播地址，这里问的不是可分配。
 * 聚合C类网数量是指：这个块相当于几个C类网。直接算IP地址是C类的几倍就行
 
-路由聚合：
 {{< collapse summary="CIDR 路由聚合" >}}
 ![](image/2026-11-11-11-58-10.png)
 {{< /collapse >}}
@@ -198,7 +197,9 @@ CIDR,Classless Inter-Domain Routing：无分类域间路由，即在IPv4地址�
 
 ### DHCP中继代理(Relay)
 
+{{< collapse summary="DHCP 中继代理" >}}
 ![](image/2026-11-28-14-57-09.png)
+{{< /collapse >}}
 
 - 为了解决路由器隔离广播域，但又不想在每个网段配一个DHCP服务器的问题，可以使用DHCP中继代理机制
 - 将路由器配置为DHCP中继代理，它收到DHCP广播报文后就能单播给DHCP服务器了
@@ -207,7 +208,6 @@ CIDR,Classless Inter-Domain Routing：无分类域间路由，即在IPv4地址�
 
 ## 3.1 IPv4 数据报首部与分片
 
-首部格式：
 {{< collapse summary="IPv4 数据报首部格式" >}}
 ![](image/2026-11-13-10-42-50.png)
 {{< /collapse >}}
@@ -305,7 +305,6 @@ AS之间的协议类统称为外部网关协议EGP(External Gateway Protocol)，
 
 >AS内部各自使用啥与别人无关
 
-常见协议：
 {{< collapse summary="常见路由选择协议" >}}
 ![](image/2026-11-12-12-15-28.png)
 {{< /collapse >}}
@@ -328,7 +327,6 @@ AS之间的协议类统称为外部网关协议EGP(External Gateway Protocol)，
   * /0显然是最短匹配，因此只在没有更具体的匹配项时才会用
 * 最长匹配原则：若有多条路由可选，选前缀最长的那个（它最具体
 
-静态路由的一些问题：
 {{< collapse summary="静态路由配置错误与环路" >}}
 ![](image/2026-11-12-11-57-58.png)
 {{< /collapse >}}
@@ -365,7 +363,6 @@ AS之间的协议类统称为外部网关协议EGP(External Gateway Protocol)，
 * 周期性和邻居交换并更新路由表
 * 收敛：最后，每个路由器都知道自己到达本AS内各网络的最短距离和next hop
 
-更新规则：
 {{< collapse summary="RIP 路由表更新规则" >}}
 ![](image/2026-11-12-19-17-31.png)
 {{< /collapse >}}
@@ -447,7 +444,6 @@ BGP只能是尽量找一条能到且较好的路由（不兜圈子）
   * 直接用TCP通话的两个BGP发言人互称邻站/对等站
   * BGP-4报文被封装在TCP报文中传输
 
-路径向量示例：
 {{< collapse summary="BGP 路径向量示例" >}}
 ![](image/2026-11-13-10-33-29.png)
 {{< /collapse >}}
@@ -458,7 +454,6 @@ BGP-4报文类别：
 * KEEPALIVE：周期性，确认邻居尚能联通
 * NOTIFICATION：发送检测到的差错
 
-RIP，OSPF，BGP与IP的封装关系：
 {{< collapse summary="RIP、OSPF、BGP 与 IP 的封装关系" >}}
 ![](image/2026-11-13-10-37-46.png)
 {{< /collapse >}}
@@ -471,7 +466,6 @@ PC和路由器用ICMP来发送差错报告和询问
 
 ## 5.1 报文分类
 
-差错报告报文：
 {{< collapse summary="ICMP 差错报告报文" >}}
 {{< tabs >}}
 {{< tab "终点不可达" >}}
@@ -508,7 +502,6 @@ PC和路由器用ICMP来发送差错报告和询问
 
 测试IP数据报从src到dst经过哪些路由器。
 
-原理：
 {{< collapse summary="traceroute 探测路径原理" >}}
 ![](image/2026-11-13-11-34-03.png)
 {{< /collapse >}}

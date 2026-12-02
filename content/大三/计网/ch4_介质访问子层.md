@@ -1,4 +1,3 @@
-内容/目标：
 
 {{< collapse summary="课程内容与目标" >}}
 ![](image/2026-11-02-11-52-05.png)
@@ -79,7 +78,6 @@
 ![](image/2026-11-09-10-54-40.png)
 {{< /collapse >}}
 
-两者对比：
 
 {{< collapse summary="纯 ALOHA 与分时 ALOHA 对比" >}}
 ![](image/2026-11-09-10-55-50.png)
@@ -241,7 +239,6 @@ MAC地址表的构建：
 * flooding：当帧交换表中没有所需信息时，向所有端口转发的行为；或是把广播帧发给所有人的行为
 * filter：把目的端口=入境端口的帧（同一冲突域内）丢弃。上例中，由G发给A的帧是从接口1进入交换机的，所以他不会再从1发出去给A，直接丢弃
 
-summary：
 
 {{< collapse summary="交换机帧处理总结" >}}
 ![](image/2026-10-28-21-35-03.png)
@@ -386,14 +383,12 @@ VLAN类型：（如何划分VLAN？）
 * 接收无标签帧，并根据自己的端口PVID给帧打标签
 * 接收有标签的帧
 
-下面对应两种帧VID情况：
 {{< collapse summary="Trunk 端口对不同 VLAN 标签的处理" >}}
 ![](image/2026-11-10-22-23-51.png)
 
 ![](image/2026-11-10-22-26-26.png)
 {{< /collapse >}}
 
-互联的trunk端口PVID不等的情况：
 {{< collapse summary="互联 Trunk 端口的 PVID 不一致" >}}
 ![](image/2026-11-10-22-28-43.png)
 {{< /collapse >}}

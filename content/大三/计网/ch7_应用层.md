@@ -2,8 +2,9 @@
 
 功能：解决通过应用进程的交互来实现特定网络应用的问题
 
-常见应用：
+{{< collapse summary="常见的网络应用" >}}
 ![](image/2026-11-28-14-26-42.png)
+{{< /collapse >}}
 
 # 2. 网络应用的组织方式
 
@@ -34,7 +35,9 @@
 
 ## 4.1 域名结构
 
+{{< collapse summary="DNS 的层次化域名结构" >}}
 ![](image/2026-11-28-15-05-10.png)
+{{< /collapse >}}
 
 - 顶级域名TLD(Top Level Domain)，有三类
   - 国家顶级域名nTLD
@@ -60,16 +63,20 @@
 
 ### 两种查询方式
 
-递归查询：
+{{< collapse summary="DNS 递归查询" >}}
 ![](image/2026-11-28-15-15-26.png)
+{{< /collapse >}}
 
-迭代查询：
+{{< collapse summary="DNS 迭代查询" >}}
 ![](image/2026-11-28-15-16-55.png)
+{{< /collapse >}}
 - 本地的服务器多做一点事没关系，尽量煎炒占用高级服务器
 
 ### 高速缓存
 
+{{< collapse summary="DNS 高速缓存" >}}
 ![](image/2026-11-28-15-19-14.png)
+{{< /collapse >}}
 - 域名-IP的映射不是固定的。因此，域名服务器们会为自己的Entries设置超时计时器
 - 主机也会设置域名映射cache，并设置计时器。
 
@@ -80,8 +87,9 @@
 - 允许给文件设置存取权限
 - 屏蔽了各计算机系统的细节——因而适合在异构网络中传送文件
 
-工作原理：
+{{< collapse summary="FTP 工作原理" >}}
 ![](image/2026-12-02-10-24-21.png)
+{{< /collapse >}}
 - 主动与被动的区别就在于建立数据连接时服务器是主动发起还是被动接受TCP链接
 - 控制连接在整个会话期间一直打开，而数据连接在每次文件传输时才建立，传输结束就关闭
 - 注意上面使用的端口号
@@ -100,15 +108,19 @@
   - 邮件服务器
   - 电邮所需协议
 
+{{< collapse summary="电子邮件系统的组成" >}}
 ![](image/2026-12-02-10-33-38.png)
+{{< /collapse >}}
 
-细看发送过程：
+{{< collapse summary="电子邮件发送过程" >}}
 ![](image/2026-12-02-10-35-09.png)
+{{< /collapse >}}
 
 ## 6.2 SMTP,Simple Mail Transfer Protocol
 
-工作原理：
+{{< collapse summary="SMTP 工作原理" >}}
 ![](image/2026-12-02-10-37-50.png)
+{{< /collapse >}}
 
 ## 6.3 电子邮件格式
 
@@ -130,11 +142,15 @@
 
 使用此扩展甚至可以传送多媒体文件如图片、音频、视频了。
 
+{{< collapse summary="MIME 邮件扩展" >}}
 ![](image/2026-12-02-10-47-50.png)
+{{< /collapse >}}
 
 ## 6.5 邮件读取协议POP和IMAP
 
+{{< collapse summary="POP 与 IMAP 邮件读取协议" >}}
 ![](image/2026-12-02-10-49-45.png)
+{{< /collapse >}}
 
 现在更常用的是基于万维网的电子邮件。也就是可以直接浏览器上访问、管理邮箱，而不用下载客户端软件（用户代理程序）
   - 同一邮件服务器之间的收发都使用HTTP协议
@@ -148,13 +164,17 @@ def：
 
 统一资源定位符URL：指明Internet上任何种类资源的位置
 
+{{< collapse summary="URL 的结构" >}}
 ![](image/2026-12-02-11-00-06.png)
+{{< /collapse >}}
 
 ## 7.1 WWW的文档
 
 另存一个网页，得到文档中包含HTML，JavaScript，CSS文件等
 
+{{< collapse summary="网页文档的组成" >}}
 ![](image/2026-12-02-11-07-45.png)
+{{< /collapse >}}
 
 文档由浏览器内核负责解析渲染
 
@@ -162,10 +182,14 @@ def：
 
 HTTP规定了浏览器如何向WWW服务器请求WWW文档，以及WWW服务器如何将其传送给浏览器
 
+{{< collapse summary="浏览器与服务器的 HTTP 交互" >}}
 ![](image/2026-12-02-11-09-09.png)
+{{< /collapse >}}
 
 **HTTP/1.0** ，非持续连接方式，每次请求一个文件，收到后立即关闭连接
+{{< collapse summary="HTTP/1.0 的非持续连接" >}}
 ![](image/2026-12-02-11-12-23.png)
+{{< /collapse >}}
 
 **HTTP/1.1** ，持续连接方式。只要这些文档都在一个服务器上就一直用这一条连接。另外，还支持流水线，在收到响应前可连续发送多个请求
 
@@ -173,11 +197,13 @@ HTTP规定了浏览器如何向WWW服务器请求WWW文档，以及WWW服务器�
 
 HTTP是面向文本的，每个字段都是ASCII串，每个字段长度都不确定。
 
-请求报文：
+{{< collapse summary="HTTP 请求报文格式" >}}
 ![](image/2026-12-02-11-17-40.png)
+{{< /collapse >}}
 
-响应报文：（以及常见的状态行）
+{{< collapse summary="HTTP 响应报文格式与状态行" >}}
 ![](image/2026-12-02-11-22-33.png)
+{{< /collapse >}}
 
 ### Cookie
 
@@ -185,7 +211,9 @@ WWW需要能够识别用户（如登陆界面的“记住我”）
 
 Cookie是对“无状态”的HTTP进行状态化的技术。
 
+{{< collapse summary="Cookie 与 HTTP 状态管理" >}}
 ![](image/2026-12-02-11-26-05.png)
+{{< /collapse >}}
 
 ### WWW Cache 与代理服务器
 
@@ -193,18 +221,25 @@ Cookie是对“无状态”的HTTP进行状态化的技术。
 
 其实就是OS中那种Cache。代理服务器是原始服务器在本地的Cache
 
+{{< collapse summary="Web 缓存与代理服务器" >}}
 ![](image/2026-12-02-11-29-16.png)
+{{< /collapse >}}
 
 原始服务器中文档修改，如何保持一致性：
 - 对代理服务器中的文档维护两个值，Last-Modified和Expires（有效日期）
 - 若未过期，则直接返回给客户端
 - 若已过期：
 
+{{< collapse summary="缓存校验中的修改时间与过期时间" >}}
 ![](image/2026-12-02-11-32-27.png)
+{{< /collapse >}}
 - 两者一致，更新有效日期
 
+{{< collapse summary="过期缓存的条件请求与更新" >}}
 ![](image/2026-12-02-11-33-12.png)
+{{< /collapse >}}
 - 两者不一致，原始服务器将修改后文档发来，代理服务器更新自己的文档和那俩字段。
 
-例题：
+{{< collapse summary="Web 缓存例题" >}}
 ![](image/2026-12-02-11-37-25.png)
+{{< /collapse >}}
