@@ -168,7 +168,7 @@ Pi和Pj的代码：（两者是完全对称的）
   * Test and Set：检查并set new value一个内存字
   * Swap：原子地交换两个内存字的内容
 
-### TestAndSet(TS)
+### TestAndSet(TAS)
 
 {{< collapse summary="TestAndSet原子操作" >}}
 
@@ -229,7 +229,7 @@ while (true) {
 
 同样，也是没法防止饥饿，并且不满足让权等待
 
-### compare_and_swap
+### compare_and_swap(CAS)
 
 {{< collapse summary="compare-and-swap指令" >}}
 
