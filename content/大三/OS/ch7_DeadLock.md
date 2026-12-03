@@ -93,7 +93,7 @@ def：
 
 若分配给某进程一资源后，系统仍在safe state，就可以分配。
 
-- safe state def：若对系统中所有进程P1..Pn，存在一个运行顺序，使得前面的Pi运行完之后，资源仍能满足后续进程的运行。
+- safe state：若对系统中所有进程P1..Pn，存在一个运行顺序，使得前面的Pi运行完之后，资源仍能满足后续进程的运行。
   - 也就是说，所有资源是足够所有进程周转的
 - unsafe state：不存在上面那样的sequence。（无法让所有进程完成运行）
   - 可能有几个进程还能运行
@@ -161,7 +161,7 @@ def：
 维护一个wait-for graph（从RAG推出的）
 
 ![](image/2026-12-01-17-45-27.png)
-- 把中间的resource node去掉，直接画进程间wait-for关系
+- 把中间的resource node去掉，直接画进程间的wait-for关系
 - 现在，我们检查wait-for graph中是否存在环路。有环就是deadlock了
 
 ### Multiple Instance
@@ -169,7 +169,41 @@ def：
 依旧需要描述状态，还是用Available向量，Allocation和Request两个矩阵
 
 ![](image/2026-12-01-17-50-03.png)
+- Request矩阵和Need矩阵的区别：前者是已发出的请求量；Need是总共可能请求的资源数
+- 算法：寻找能分配的进程，逐个满足之并回收其资源。走完所有可能性，若没有一条sequence可以使进程全部finish，就说明deadlock了
+  - 其实还有可能是系统总资源不够，这个不算deadlock，但也能检测出来。总之这个检测能检测出来卡住，但不纯是deadlock
 
 复杂度：$O(m \times n^2)$
 
+多频繁检测？——根据deadlock可能发生的频率
+
 ## 4.4 Recovery from Deadlock 
+
+### Process Termination
+
+策略：
+- 一次abort全部
+- 每次abort一个，直到脱离卡死
+  - 选择victim的策略？
+
+### Resource Preemption
+
+选择一个victim，回退到某一个safe state，从该状态重新启动进程
+
+可能发生starvation——如果频繁选中一个victim
+
+# Appendix:Priority Invertion
+
+>火星探测车的案例
+
+![](image/2026-12-03-15-13-02.png)
+
+- High Priority的Task等待mutex锁
+
+Solution:Priority Inheritance Protocol，优先级继承
+- 低优先级进程持有高优先级进程所需资源时，令前者暂时获得后者的优先级，防止其被中优先级抢占
+
+# 例题讲评
+
+重点是Deadlock Avoidance
+
