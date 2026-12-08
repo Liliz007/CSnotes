@@ -72,7 +72,7 @@ def：
 
 ## 4.1 Deadlock Prevention (预防)
 
->主要想把之前说到的那四个条件破坏掉
+>主要想把之前说到的那四个条件破坏掉。和avoidance的区别是后者是保证safe state的
 
 - Multual Exclusion
   - 共享资源不用互斥；非共享则必须互斥
@@ -169,7 +169,8 @@ def：
 依旧需要描述状态，还是用Available向量，Allocation和Request两个矩阵
 
 ![](image/2026-12-01-17-50-03.png)
-- Request矩阵和Need矩阵的区别：前者是已发出的请求量；Need是总共可能请求的资源数
+- **Request矩阵和Need矩阵的区别：** 前者是已发出的请求量；Need是总共可能请求的资源数
+  - 如果已经request了并且work矩阵无法满足其要求，这些进程就已经deadlock了。（见末尾例题）
 - 算法：寻找能分配的进程，逐个满足之并回收其资源。走完所有可能性，若没有一条sequence可以使进程全部finish，就说明deadlock了
   - 其实还有可能是系统总资源不够，这个不算deadlock，但也能检测出来。总之这个检测能检测出来卡住，但不纯是deadlock
 
