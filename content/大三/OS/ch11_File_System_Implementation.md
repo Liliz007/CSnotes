@@ -3,8 +3,6 @@
 - To describe the details of implementing local file systems and directory structures
 - To discuss block allocation and free-block algorithms and trade-offs
 
-王道大纲：（待补充？？）
-
 # 1. Layered File System
 
 ![](image/2026-12-10-14-38-10.png)
@@ -77,8 +75,16 @@ VFS的数据结构：(In-memory)
 
 # 4. Allocation Methods
 
-## 4.1 Contiguous，连续分配
+文件的逻辑结构：（王道P257）
+- 无结构（流式）：由字节流组成
+- 有结构（记录式）：记录又分定长和变长
+  - 顺序：记录一个接一个顺序排列
+  - 索引：为记录建索引表
+  - 索引顺序：划分为多个记录块，每块的首记录记录到索引表中
+  - hash file
+文件的物理结构：（也就是allocation method）
 
+## 4.1 Contiguous，连续分配
 
 每个文件占用一些连续的块。FCB中存starting location（块号）和length（块数）即可
 
@@ -91,15 +97,15 @@ VA转换为PA：512是block size，Q是商（块号），R是余数（block offs
 
 ### 加强版：Extent-Based System
 
-
-一个Extent包含若干个连续block.通过Extent Record进行转换：
+一个Extent（片）包含若干个连续block.通过Extent Record进行转换：
 
 L(0,3)-P(100,103) => (0,100,4). 位置对应并记录大小。另外，前面的Extent中会存下一个Extent的指针，构成链表。
 
 ## 4.2 Linked，链表分配
 
+### （1）隐式链接
 
-把block按照链表的方式组织。见下图
+把block按照链表的方式组织。见下图，目录项中有第一和最后一块的指针，中间的指针对用户透明
 
 >（其实上面说的Extent介于Contiguous和Linked之间）
 
@@ -113,17 +119,43 @@ L(0,3)-P(100,103) => (0,100,4). 位置对应并记录大小。另外，前面的
 
 地址转换逻辑跟Contiguous一样，不过是按链表找第Q个块。
 
-### 加强版：File-Allocation Table,FAT
+### （2）显式链接
 
-用FAT保存一个file的所有block的link信息。这个表是在memory中的，可以先用FAT找到对应的block再去disk读，而不用把每个block都读一遍来获取link指针。
+File-Allocation Table,FAT：将中间链接的指针也存到内存的一张表中，也就是FAT
+
+可以先用FAT找到对应的block再去disk读，而不用把每个block都读一遍来获取link指针。
 
 ![](image/2026-12-11-15-59-57.png)
 
 可靠性的问题：同样的，如果中间有链断了，就访不了那部分文件内容了。
 
+可以用-1表示当前是本文件的末尾块；用-2表示本块空闲。
+
 ## 4.3 Indexed，索引分配
 
+### （1）单级索引
+
 ![](image/2026-12-10-15-50-52.png)
+
+打开某文件时，没必要把整个FAT都读入mem中，而只用读该文件对应的Blocks即可。
+
+为每个file在disk中分配一个索引块，专门记录用到的block号。这样目录项中存这个索引块号就行了（见上图）
+
+缺点：每个文件都有一个索引块，当文件很小时，只有几个块，浪费了索引块的存储空间。
+
+### （2）多级索引
+
+![](image/2026-12-14-16-11-08.png)
+
+类似于页表。
+
+### （3）混合索引
+
+![](image/2026-12-14-16-11-41.png)
+
+- 小型文件：适合直接在FCB中存每个block的addr（直接寻址）
+- 中型文件：存其索引块的地址（一次间址）
+- 大型文件：存根索引的地址（多次间址）
 
 # 5. Free-Space Management
 
