@@ -88,7 +88,7 @@ VFS的数据结构：(In-memory)
 
 每个文件占用一些连续的块。FCB中存starting location（块号）和length（块数）即可
 
-支持随机访问。通过offset访问即可。
+**支持随机访问。**通过offset访问即可。
 
 跟进程内存分配一样，连续分配容易导致外部碎片。并且file size是fixed的，不够灵活。
 
@@ -102,6 +102,8 @@ VA转换为PA：512是block size，Q是商（块号），R是余数（block offs
 L(0,3)-P(100,103) => (0,100,4). 位置对应并记录大小。另外，前面的Extent中会存下一个Extent的指针，构成链表。
 
 ## 4.2 Linked，链表分配
+
+不支持随机访问，每次都要从头开始遍历链表。
 
 ### （1）隐式链接
 
@@ -133,6 +135,12 @@ File-Allocation Table,FAT：将中间链接的指针也存到内存的一张表�
 
 ## 4.3 Indexed，索引分配
 
+用一个磁盘块存index表。一次文件访问会disk I/O两次（取index block，取目标block）
+
+>想省掉一次I/O的话就把index block cache到mem中
+
+优点：支持随机访问。
+
 ### （1）单级索引
 
 ![](image/2026-12-10-15-50-52.png)
@@ -143,6 +151,8 @@ File-Allocation Table,FAT：将中间链接的指针也存到内存的一张表�
 
 缺点：每个文件都有一个索引块，当文件很小时，只有几个块，浪费了索引块的存储空间。
 
+>不够存的话可以把多个index block链接起来，但是disk block容易corrupt，不太好。我们可以考虑多级index
+
 ### （2）多级索引
 
 ![](image/2026-12-14-16-11-08.png)
@@ -151,12 +161,65 @@ File-Allocation Table,FAT：将中间链接的指针也存到内存的一张表�
 
 ### （3）混合索引
 
+>适用于不同大小的文件
+
 ![](image/2026-12-14-16-11-41.png)
 
 - 小型文件：适合直接在FCB中存每个block的addr（直接寻址）
 - 中型文件：存其索引块的地址（一次间址）
 - 大型文件：存根索引的地址（多次间址）
 
+文件小时，访问代价接近contiguous分配（因为都是直接地址）
+
 # 5. Free-Space Management
 
+## 5.1 Free List
+
+## 5.2 Free Linked-list
+
+![](image/2026-12-15-17-19-55.png)
+
+## 5.3 bit vector
+
+![](image/2026-12-15-16-59-20.png)
+
+用一个n维的vec表示n个block的空闲情况。
+
+若把bitmap cache到mem中，则需要考虑其一致性问题：
+
+![](image/2026-12-15-17-10-13.png)
+- mem中的bitmap是运行时分配block的依据；disk中的bitmap是system crash后恢复的依据
+- 为了防止free block时，先放开mem后放开disk block的过程中crash了，导致mem中认为空闲、disk中认为占用：
+  - 此block原来的数据可能会被覆盖
+  - disk空间泄露（这块永远不被分配了）
+
+解决方式就是先改disk中的bitmap，再释放块，再改mem中的bitmap
+
+## 5.4 Grouped link
+
 # 6. Efficiency and Performance
+
+- 效率的影响因素：
+  - disk allocation
+  - directory algorithms
+- Performance：
+  - disk cache
+  - free-behind and read-ahead：滞后写和预读，优化顺序访问。
+    - 也就是提前读和先积累在buffer中再一口气写回
+  - 在mem内创建一个虚拟的disk
+    - 跟disk cache的区别就是虚拟disk没有后端真实disk
+    - 只是用来模拟一个完整的文件系统
+
+# 7. Cache
+
+- Page Cache：把一些page cache到mem中，按虚拟内存page缓存，用到VM技术、
+  - 用mmap（memory-mapped I/O），将文件映射到进程虚拟地址空间中，然后demand paging
+- Buffer Cache：按disk block缓存，传统的read/write用这个。
+
+这俩同时存在时，可能会重复cache，导致浪费空间甚至数据不一致：
+
+![](image/2026-12-15-17-32-54.png)
+
+因此可设置统一cache：
+![](image/2026-12-15-17-34-45.png)
+
